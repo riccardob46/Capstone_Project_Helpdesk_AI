@@ -27,6 +27,7 @@ knowledge_base/cache_llm.jsonl
 knowledge_base/cache_embeddings.npz
 knowledge_base/verifica_hyde.csv
 knowledge_base/risposte_chatbot.csv
+knowledge_base/valutazione_finale.jsonl
 
 # Segreti
 .env
