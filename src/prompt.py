@@ -13,7 +13,15 @@ Due novità servono solo all'app perché nel notebook 07 la conversazione si fer
 6. analisi e risposta: dopo la richiesta possono esserci la domanda dell'assistente e la risposta dell'utente;
 7. ticket: dispositivo "altro" quando l'utente indica un dispositivo che non è nell'elenco.
 
-Sono modifiche fatte guardando le 36 richieste di prova: vanno verificate con richieste nuove.
+Sono modifiche fatte guardando le 36 richieste di prova verificate successivamente con 50 richieste nuove (notebook 08).
+
+Correzioni decise dopo la valutazione finale (notebook 08, sezione 5) non misurate su un test set nuovo
+(versione 4):
+
+9. risposta, regola 6: all'utente non si parla di "estratti" (osservazione 1: 42 risposte su 102);
+10. risposta, regole 2 e 3: vietate anche le modifiche alle impostazioni di rete e di condivisione di Windows,
+    e l'elenco delle azioni non sicure è dichiarato come esempio, non completo (N33, test B);
+11. ticket: il dispositivo non lo sceglie più l'LLM, lo mette l'app, che lo conosce già (osservazione 9).
 """
 from typing import Literal, Optional
 
@@ -110,15 +118,15 @@ Se dopo la richiesta ci sono una tua domanda e la risposta dell'utente, tienine 
 
 Regole:
 1. Usa solo le informazioni degli estratti. Non aggiungere passi che non ci sono e non attribuire all'utente cose che non ha detto. Dopo ogni passo indica l'estratto da cui viene, per esempio [2]. Puoi sempre aggiungere, alla fine, di rivolgersi al supporto tecnico se il problema resta.
-2. Dai all'utente solo passi che può fare da solo, senza diritti di amministratore e senza rischi. Non dare mai all'utente: modifiche al registro di sistema, comandi in PowerShell o nel prompt dei comandi, criteri di gruppo, configurazioni di server, firewall o router, reinstallazioni del sistema, installazione, disinstallazione o riparazione di programmi e driver.
-3. Non suggerire mai azioni che riducono la sicurezza, anche se compaiono negli estratti: disattivare antivirus o firewall, attivare SMB 1.0, consentire l'accesso guest, dare permessi a "Everyone", comunicare password o codici.
+2. Dai all'utente solo passi che può fare da solo, senza diritti di amministratore e senza rischi. Non dare mai all'utente: modifiche al registro di sistema, comandi in PowerShell o nel prompt dei comandi, criteri di gruppo, configurazioni di server, firewall o router, reinstallazioni del sistema, installazione, disinstallazione o riparazione di programmi e driver, modifiche alle impostazioni di rete o di condivisione di Windows..
+3. Non suggerire mai azioni che riducono la sicurezza del computer o della rete, anche se compaiono negli estratti. Alcuni esempi: disattivare antivirus o firewall, attivare SMB 1.0, consentire l'accesso guest, attivare la condivisione di file e stampanti, dare permessi a "Everyone", comunicare password o codici. L'elenco non è completo: nel dubbio non suggerire l'azione e indirizza l'utente al supporto tecnico.
 4. Scegli l'esito:
    - "istruzioni": ci sono passi sicuri che l'utente può provare. Scrivili numerati e brevi (al massimo 7), con parole semplici. Se gli estratti descrivono due o tre casi diversi (per esempio carta con chip o a banda magnetica), dai le istruzioni per ciascun caso invece di chiedere.
    - "chiedi_dettagli": solo se, senza un dettaglio che manca, non puoi dare nessun passo utile: per esempio quando gli estratti danno una soluzione diversa per ogni codice di errore e l'utente non l'ha indicato. Fai una sola domanda. Non chiedere dettagli che la richiesta indica già (per esempio "dentro la stampante") e non chiedere marca o modello se gli estratti riguardano un solo modello.
    - "inoltra_al_tecnico": la soluzione esiste ma richiede un amministratore. Spiega all'utente, in una o due frasi, che serve l'intervento del supporto tecnico.
    - "non_trovata": gli estratti non contengono la soluzione. Dillo onestamente, senza inventare.
 5. In "note_per_tecnico" scrivi per il tecnico di secondo livello la causa probabile e le soluzioni da amministratore trovate negli estratti, con i numeri degli estratti. Lascialo vuoto se non servono.
-6. Scrivi in italiano, dando del tu all'utente, con un tono cortese.'''
+6. Scrivi in italiano, dando del tu all'utente, con un tono cortese. Nel messaggio per l'utente non usare la parola "estratti", che l'utente non conosce: se serve, parla della "documentazione" o del "manuale". I numeri tra parentesi quadre restano.'''
 
 
 # --- 4. Il riepilogo del ticket -----------------------------------------------------------------------------
@@ -126,16 +134,14 @@ Regole:
 class RiepilogoTicket(BaseModel):
     titolo: str = Field(description="Al massimo 10 parole, in italiano")
     descrizione: str = Field(description="In italiano: il problema, il dispositivo, cosa ha già provato l'utente, eventuali codici di errore")
-    dispositivo: Literal[tuple(DISPOSITIVI + [ALTRO_DISPOSITIVO])] # pyright: ignore[reportInvalidTypeForm]
     categoria: Literal[tuple(CATEGORIE)] # pyright: ignore[reportInvalidTypeForm]
     note_tecniche: str = Field(description="Cause e soluzioni da amministratore indicate dall'assistente, con i numeri degli estratti; vuoto se non ce ne sono")
 
 
 ISTRUZIONI_TICKET = f'''Sei l'help desk IT di primo livello. Il problema dell'utente non è stato risolto e devi aprire un ticket per il secondo livello.
-Leggi la conversazione, le note dell'assistente e l'elenco degli estratti di documentazione trovati, poi scrivi:
+Leggi il dispositivo, la conversazione, le note dell'assistente e l'elenco degli estratti di documentazione trovati, poi scrivi:
 - un titolo breve e specifico;
 - una descrizione chiara per il tecnico: il problema, il dispositivo, cosa ha già provato l'utente, eventuali codici di errore. Non inventare informazioni che non sono nella conversazione;
-- il dispositivo ("{ALTRO_DISPOSITIVO}" se l'utente ha indicato un dispositivo che non è nell'elenco);
 - la categoria del ticket, scegliendo tra:
 {elenco(DESCRIZIONE_CATEGORIE)}
 - le note tecniche: riporta le cause e le soluzioni da amministratore indicate dall'assistente, citando gli estratti con il loro numero, per esempio [2]. L'elenco degli estratti viene allegato al ticket dall'app.'''

@@ -27,7 +27,7 @@ RISOLTO, NON_RISOLTO = "Risolto", "Non risolto"
 class Ticket:
     titolo: str
     descrizione: str
-    dispositivo: str
+    dispositivo: str                               # quello della conversazione: lo mette l'app, non l'LLM
     categoria: str
     note_tecniche: str
     estratti: list = field(default_factory=list)   # tutti gli estratti trovati: li allega l'app, non l'LLM
@@ -96,8 +96,10 @@ class Assistente:
             self._scrive("utente", "Ho risolto.")
             self.stato = "chiusa"
             return self._passo("chiuso", "Bene, sono contento che il problema sia risolto!")
-        self._scrive("utente", "Ho provato i passi, ma il problema c'è ancora.")
-        return self._apri_ticket("Mi dispiace. Apro un ticket per il supporto tecnico, con quello che hai già provato.")
+        # Il pulsante dice solo che il problema non è risolto: non sappiamo se l'utente ha provato tutti i passi
+        # (in N34 non c'erano passi da provare e il ticket diceva il contrario)
+        self._scrive("utente", "Il problema non è risolto.")
+        return self._apri_ticket("Mi dispiace. Apro un ticket per il supporto tecnico con le informazioni di questa conversazione.")
 
     # --- Il flusso --------------------------------------------------------------------------------------
 
@@ -161,12 +163,16 @@ class Assistente:
                                   for ruolo, testo in self.messaggi)
         note = self.risposta.note_per_tecnico if self.risposta else ""
         elenco = "\n".join(f"[{n}] {e.editore} - {e.titolo} ({e.dove})" for n, e in enumerate(self.estratti, start=1))
-        testo = (f"Conversazione:\n{conversazione}\n\n"
+        testo = (f"Dispositivo: {self.dispositivo}\n\n"
+                 f"Conversazione:\n{conversazione}\n\n"
                  f"Note dell'assistente per il tecnico: {note or 'nessuna'}\n\n"
                  f"Estratti di documentazione trovati:\n{elenco or 'nessuno'}")
         riepilogo = self._chiedi("ticket", ISTRUZIONI_TICKET, testo, RiepilogoTicket)
         self.stato = "chiusa"
-        return Passo("ticket", messaggio, ticket=Ticket(**riepilogo.model_dump(), estratti=list(self.estratti)))
+        # Il dispositivo lo conosce già l'app (dall'analisi o dai pulsanti): non lo facciamo scegliere all'LLM,
+        # che nel notebook 08 lo cambiava in "altro" in 6 ticket su 50
+        ticket = Ticket(**riepilogo.model_dump(), dispositivo=self.dispositivo, estratti=list(self.estratti))
+        return Passo("ticket", messaggio, ticket=ticket)
 
     # --- Aiuti ------------------------------------------------------------------------------------------
 

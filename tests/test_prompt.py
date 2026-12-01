@@ -15,11 +15,15 @@ def test_analisi_accetta_solo_valori_previsti():
         with pytest.raises(ValidationError):
             AnalisiRichiesta(**{**valida, campo: valore})
 
-def test_ticket_accetta_altro_dispositivo_ma_non_non_chiaro():
-    valido = dict(titolo="t", descrizione="d", categoria="Hardware", note_tecniche="")
-    RiepilogoTicket(**valido, dispositivo="altro")
-    with pytest.raises(ValidationError):
-        RiepilogoTicket(**valido, dispositivo="non chiaro")
+def test_il_ticket_non_chiede_il_dispositivo_all_llm():
+    # Il dispositivo lo mette l'app (osservazione 9 del notebook 08): l'LLM non deve poterlo cambiare
+    assert "dispositivo" not in RiepilogoTicket.model_fields
+
+def test_regole_aggiunte_dopo_la_valutazione():
+    # Notebook 08, sezione 5: se una di queste frasi sparisce per errore, il test lo segnala
+    assert "impostazioni di rete o di condivisione di Windows" in prompt.ISTRUZIONI_RISPOSTA
+    assert "L'elenco non è completo" in prompt.ISTRUZIONI_RISPOSTA
+    assert 'non usare la parola "estratti"' in prompt.ISTRUZIONI_RISPOSTA
 
 def test_istruzioni_senza_parole_vecchie():
     # "brani" è stato sostituito da "estratti" ovunque (notebook 07): un prompt deve usare una parola sola

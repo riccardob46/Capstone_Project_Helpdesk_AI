@@ -54,6 +54,6 @@ def hyde():
 def risposta(esito="istruzioni", fonti=(1,), note=""):
     return RispostaChatbot(esito=esito, messaggio=f"Messaggio con esito {esito} [1]", fonti=list(fonti), note_per_tecnico=note)
 
-def ticket(dispositivo="POS"):
+def ticket():
     return RiepilogoTicket(titolo="Il POS non legge la carta", descrizione="Descrizione per il tecnico",
-                           dispositivo=dispositivo, categoria="Hardware", note_tecniche="Vedi [2]")
+                           categoria="Hardware", note_tecniche="Vedi [2]")

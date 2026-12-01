@@ -30,7 +30,8 @@ def test_non_risolto_apre_il_ticket_con_tutti_gli_estratti():
     testo_ticket = a.client.chiamate[-1]["input"]
     assert "Causa probabile [3]" in testo_ticket
     assert "[5] Editore - Manuale 5 (pagina 5)" in testo_ticket
-    assert "il problema c'è ancora" in testo_ticket        # il ticket sa che l'utente ha già provato i passi
+    assert "Utente: Il problema non è risolto." in testo_ticket     # senza dire che ha provato i passi (N34)
+    assert testo_ticket.startswith("Dispositivo: POS")
 
 # --- La ricerca: testo, filtri, codice di errore ---------------------------------------------------------
 
@@ -62,11 +63,20 @@ def test_dispositivo_non_chiaro_viene_chiesto():
     assert a.collezione.filtri == [{"dispositivo": "stampante di etichette"}]
 
 def test_altro_dispositivo_apre_subito_il_ticket_senza_ricerca():
-    a = assistente(analisi(dispositivo="non chiaro"), ticket(dispositivo="altro"))
+    a = assistente(analisi(dispositivo="non chiaro"), ticket())
     a.nuova_richiesta("Il telefono fisso non squilla")
     passo = a.scegli_dispositivo(OPZIONE_ALTRO_DISPOSITIVO)
     assert passo.tipo == "ticket" and passo.ticket.dispositivo == "altro"
     assert a.collezione.filtri == [] and passo.ticket.estratti == []
+
+def test_il_ticket_usa_il_dispositivo_della_conversazione():
+    # Nel notebook 08 l'LLM cambiava il dispositivo del ticket in "altro": ora lo mette l'app (osservazione 9)
+    a = assistente(analisi(dispositivo="non chiaro"), hyde(), risposta(), ticket())
+    a.nuova_richiesta("La stampante non funziona")
+    a.scegli_dispositivo("stampante di etichette")
+    passo = a.esito_istruzioni(NON_RISOLTO)
+    assert passo.ticket.dispositivo == "stampante di etichette"
+    assert a.client.chiamate[-1]["input"].startswith("Dispositivo: stampante di etichette")
 
 def test_la_scelta_dell_utente_non_cambia_dopo_i_dettagli():
     # Dopo i dettagli l'analisi viene rifatta: anche se ora "vede" un altro dispositivo, vale quello scelto
