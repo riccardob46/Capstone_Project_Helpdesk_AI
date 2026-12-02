@@ -1,26 +1,31 @@
-# Fase 1 - Analisi dei dati e modelli classici
-pandas>=2.2
-numpy>=1.26
-matplotlib>=3.8
-seaborn>=0.13
-scikit-learn>=1.4
-scipy
-joblib
-ipykernel
+# Versioni esatte con cui il progetto è stato sviluppato e verificato (Python 3.12, 47 test passati).
+# Installazione: pip install -r requirements.txt
+# Sono fissate solo le librerie importate dal progetto; le loro dipendenze le sceglie pip.
 
-# Fase 2 - Deep learning
-tensorflow
+# Fase 1 - Analisi dei dati e modelli classici (notebook 01-03)
+pandas==3.1.0
+numpy==2.5.4
+matplotlib==3.11.2
+seaborn==0.13.2
+scikit-learn==1.9.1         # il modello salvato con joblib va ricaricato con la stessa versione
+scipy==1.18.1
+joblib==1.6.0
+ipykernel==7.4.0            # per eseguire i notebook in VS Code
 
-# Fase 3 - Generative AI e RAG
-requests
-openai
-langchain-text-splitters
-chromadb
-pypdf[crypto]
-python-dotenv
+# Fase 2 - Deep learning (solo notebook 04)
+tensorflow==2.21.0
+keras==3.15.1
 
-# Fase 4 - Applicazione
-streamlit
+# Fase 3 - Knowledge base, RAG e LLM (notebook 05-08)
+requests==2.34.2
+pypdf[crypto]==7.1.0        # [crypto] serve per leggere i PDF cifrati
+cryptography==50.0.2
+langchain-text-splitters==1.1.3
+openai==3.52.0              # le risposte strutturate (responses.parse) dipendono dalla versione dell'SDK
+chromadb==1.5.9             # l'indice su disco è legato alla versione che l'ha creato
+python-dotenv==1.2.4
+pydantic==2.14.3
 
-# Test
-pytest
+# Fase 4 - Applicazione e test
+streamlit==1.67.0
+pytest==9.2.0
